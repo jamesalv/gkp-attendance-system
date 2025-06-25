@@ -12,7 +12,7 @@ class MemberController extends Controller
     {
         return [
             'name' => 'required|string|max:255',
-            'phone' => 'required|string|max:15|regex:/^(\+62|62|0)8[1-9][0-9]{6,10}$/',
+            'phone' => 'required|string|max:15',
             'type' => 'required|in:jemaat,pelayan',
             'address' => 'nullable|string|max:255',
             'birth_date' => 'nullable|date|before_or_equal:today',
