@@ -18,8 +18,8 @@ Route::get('/', function () {
 //     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 // });
 
-Route::prefix('admin')->name('admin.')->group(function() {
+Route::prefix('admin')->name('admin.')->group(function () {
     Route::resource('members', MemberController::class);
 });
 
-require __DIR__.'/auth.php';
+require __DIR__ . '/auth.php';

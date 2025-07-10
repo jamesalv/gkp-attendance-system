@@ -43,8 +43,18 @@ class MemberController extends Controller
     public function store(Request $request)
     {
         $request->validate($this->validateMember());
-        Member::create($request->all());
-        return redirect()->route('admin.members.index')->with('success', 'Member created successfully.');
+        $member = Member::create($request->all());
+
+        // Generate QR code
+        $qrCodeGenerated = $member->generateQrCode();
+
+        if ($qrCodeGenerated) {
+            return redirect()->route('admin.members.index')
+                ->with('success', 'Anggota berhasil ditambahkan dan QR Code telah dibuat.');
+        } else {
+            return redirect()->route('admin.members.index')
+                ->with('warning', 'Anggota berhasil ditambahkan namun QR Code gagal dibuat. Silakan coba generate ulang.');
+        }
     }
 
     /**
@@ -78,7 +88,36 @@ class MemberController extends Controller
      */
     public function destroy(Member $member)
     {
+        // Delete QR code first
+        $member->deleteQrCode();
+
+        // Then delete member
         $member->delete();
-        return redirect()->route('admin.members.index')->with('success', 'Member deleted successfully.');
+
+        return redirect()->route('admin.members.index')
+            ->with('success', 'Anggota berhasil dihapus.');
+    }
+
+    // Testing
+    public function generateQr(Member $member)
+    {
+        $generated = $member->generateQrCode();
+
+        if ($generated) {
+            return back()->with('success', 'QR Code berhasil dibuat.');
+        }
+
+        return back()->with('error', 'Gagal membuat QR Code.');
+    }
+
+    public function deleteQr(Member $member)
+    {
+        $deleted = $member->deleteQrCode();
+
+        if ($deleted) {
+            return back()->with('success', 'QR Code berhasil dihapus.');
+        }
+
+        return back()->with('error', 'Gagal menghapus QR Code.');
     }
 }
