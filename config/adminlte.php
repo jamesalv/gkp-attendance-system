@@ -335,12 +335,6 @@ return [
             'url' => 'admin/followup',
             'icon' => 'fas fa-fw fa-heart',
         ],
-        ['header' => 'ABSENSI IBADAH'],
-        [
-            'text' => 'Absensi',
-            'url' => 'admin/attendance',
-            'icon' => 'fas fa-fw fa-clipboard',
-        ],
     ],
 
     /*
