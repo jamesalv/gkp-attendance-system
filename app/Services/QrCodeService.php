@@ -19,7 +19,8 @@ class QrCodeService
             $qrCodeContent = $memberId;
             $qrCode = QrCode::format('svg')
                 ->size(300)
-                ->errorCorrection('M')
+                ->errorCorrection('H')
+                ->margin(2)
                 ->generate($qrCodeContent);
 
 

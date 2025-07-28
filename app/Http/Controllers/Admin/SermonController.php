@@ -55,6 +55,7 @@ class SermonController extends Controller
      */
     public function show(Sermon $sermon) : View
     {
+        $sermon->load('attendanceRecords.member');
         return view('admin.sermons.show', compact('sermon'));
     }
 
