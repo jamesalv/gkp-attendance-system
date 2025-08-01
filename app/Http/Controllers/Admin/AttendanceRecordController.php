@@ -34,6 +34,9 @@ class AttendanceRecordController extends Controller
             'sermon_id' => $sermonId,
         ]);
 
+        // Update the last_attendance field in the Member model
+        $newRecord->member->update(['last_attendance' => now()]);
+
         // Load the member's name for the response
         $newRecord->load('member');
 
@@ -43,7 +46,6 @@ class AttendanceRecordController extends Controller
             'message' => 'Check-in successful!',
             'data' => [
                 'member_name' => $newRecord->member->name ?? 'N/A',
-                // THIS IS THE LINE THAT FIXES THE PROBLEM
                 'checkin_time' => $newRecord->checkin_time->format('h:i:s A')
             ]
         ]);
