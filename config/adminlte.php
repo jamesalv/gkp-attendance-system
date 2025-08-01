@@ -330,11 +330,6 @@ return [
             'url' => 'admin/sermons',
             'icon' => 'fas fa-fw fa-church',
         ],
-        [
-            'text' => 'Anjangsana',
-            'url' => 'admin/followup',
-            'icon' => 'fas fa-fw fa-heart',
-        ],
     ],
 
     /*

@@ -46,14 +46,27 @@
 
     <section class="content">
         <div class="container-fluid">
-            <div class="card">
-                <div class="card-header">
-                    <h3 class="card-title">Daftar Anggota Jemaat</h3>
-                    <div class="card-tools">
+            <div class="card card-primary card-tabs">
+                <div class="card-header p-0 pt-1">
+                    {{-- Tab Navigation --}}
+                    <ul class="nav nav-tabs" id="member-tabs" role="tablist">
+                        <li class="nav-item">
+                            <a class="nav-link active" id="active-members-tab" data-toggle="pill" href="#active-members"
+                                role="tab" aria-controls="active-members" aria-selected="true">Daftar Jemaat</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" id="dummy-data-tab" data-toggle="pill" href="#dummy-data"
+                                role="tab" aria-controls="dummy-data" aria-selected="false">Data Lain (Dummy)</a>
+                        </li>
+                    </ul>
+                </div>
+                <div class="card-body">
+                    {{-- Search Bar --}}
+                    <div class="mb-4">
                         <form method="GET" class="form-inline">
-                            <div class="input-group input-group-sm" style="width: 250px;">
-                                <input type="text" name="search" class="form-control" placeholder="Cari nama anggota..."
-                                    value="{{ request('search') }}">
+                            <div class="input-group" style="width: 450px;">
+                                <input type="text" name="search" class="form-control"
+                                    placeholder="Cari nama anggota..." value="{{ request('search') }}">
                                 <div class="input-group-append">
                                     <button type="submit" class="btn btn-default">
                                         <i class="fas fa-search"></i>
@@ -62,107 +75,167 @@
                             </div>
                         </form>
                     </div>
-                </div>
-                <div class="card-body">
-                    @if ($members->isEmpty())
-                        <div class="empty-state text-center py-5">
-                            <div class="mb-4">
-                                <i class="fas fa-users fa-4x text-muted"></i>
-                            </div>
-                            <h4 class="text-muted mb-3">Belum Ada Data Jemaat</h4>
-                            <p class="text-muted mb-4">Mulai tambahkan anggota jemaat untuk melihat daftar kehadiran mereka.
-                            </p>
-                            <a href="{{ route('admin.members.create') }}" class="btn btn-primary">
-                                <i class="fas fa-plus me-2"></i>Tambah Jemaat Baru
-                            </a>
+
+                    {{-- Tab Content --}}
+                    <div class="tab-content" id="member-tabs-content">
+                        {{-- Tab 1: Active Members List --}}
+                        <div class="tab-pane fade show active" id="active-members" role="tabpanel"
+                            aria-labelledby="active-members-tab">
+                            @if ($members->isEmpty())
+                                <div class="empty-state text-center py-5">
+                                    <div class="mb-4">
+                                        <i class="fas fa-users fa-4x text-muted"></i>
+                                    </div>
+                                    <h4 class="text-muted mb-3">Belum Ada Data Jemaat</h4>
+                                    <p class="text-muted mb-4">Mulai tambahkan anggota jemaat untuk melihat daftar
+                                        kehadiran mereka.
+                                    </p>
+                                    <a href="{{ route('admin.members.create') }}" class="btn btn-primary">
+                                        <i class="fas fa-plus me-2"></i>Tambah Jemaat Baru
+                                    </a>
+                                </div>
+                            @else
+                                <div class="table-responsive">
+                                    <table class="table table-bordered table-striped table-hover">
+                                        <thead class="table-dark">
+                                            <tr>
+                                                <th>Nama</th>
+                                                <th>Tipe</th>
+                                                <th>Nomor Telepon</th>
+                                                <th>Kehadiran Terakhir</th>
+                                                <th width="150">Aksi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach ($members as $member)
+                                                <tr>
+                                                    <td>
+                                                        <strong>{{ $member->name }}</strong>
+                                                    </td>
+                                                    <td>
+                                                        <span
+                                                            class="badge bg-{{ $member->type === 'member' ? 'primary' : 'success' }}">
+                                                            {{ ucfirst($member->type) }}
+                                                        </span>
+                                                    </td>
+                                                    <td>
+                                                        @if ($member->phone)
+                                                            <a href="tel:{{ $member->phone }}"
+                                                                class="text-decoration-none">
+                                                                <i class="fas fa-phone me-1"></i>{{ $member->phone }}
+                                                            </a>
+                                                        @else
+                                                            <span class="text-muted">-</span>
+                                                        @endif
+                                                    </td>
+                                                    <td>
+                                                        @if ($member->last_attendance)
+                                                            <span class="text-success">
+                                                                <i class="fas fa-calendar-check me-1"></i>
+                                                                {{ $member->last_attendance->format('d M Y') }}
+                                                            </span>
+                                                        @else
+                                                            <span class="text-warning">
+                                                                <i class="fas fa-calendar-times me-1"></i>
+                                                                Belum pernah hadir
+                                                            </span>
+                                                        @endif
+                                                    </td>
+                                                    <td>
+                                                        <div class="btn-group" role="group">
+                                                            <a href="{{ route('admin.members.show', $member) }}"
+                                                                class="btn btn-info btn-sm" title="Lihat Detail">
+                                                                <i class="fas fa-eye"></i>
+                                                            </a>
+                                                            <a href="{{ route('admin.members.edit', $member) }}"
+                                                                class="btn btn-warning btn-sm" title="Edit">
+                                                                <i class="fas fa-edit"></i>
+                                                            </a>
+                                                            <button class="btn btn-danger btn-sm" title="Hapus"
+                                                                onclick="confirmDelete('{{ $member->id }}', '{{ $member->name }}')">
+                                                                <i class="fas fa-trash"></i>
+                                                            </button>
+                                                        </div>
+                                                        <form id="delete-form-{{ $member->id }}"
+                                                            action="{{ route('admin.members.destroy', $member) }}"
+                                                            method="POST" style="display: none;">
+                                                            @csrf
+                                                            @method('DELETE')
+                                                        </form>
+                                                    </td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="d-flex justify-content-center mt-4">
+                                    {{ $members->links() }}
+                                </div>
+                            @endif
                         </div>
-                    @else
-                        <div class="table-responsive">
-                            <table class="table table-bordered table-striped table-hover">
-                                <thead class="table-dark">
-                                    <tr>
-                                        <th>Nama</th>
-                                        <th>Tipe</th>
-                                        <th>Nomor Telepon</th>
-                                        <th>Kehadiran Terakhir</th>
-                                        <th width="150">Aksi</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach ($members as $member)
+
+                        {{-- Tab 2: Dummy Data Table --}}
+                        <div class="tab-pane fade" id="dummy-data" role="tabpanel" aria-labelledby="dummy-data-tab">
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-striped table-hover">
+                                    <thead class="table-dark">
                                         <tr>
-                                            <td>
-                                                <strong>{{ $member->name }}</strong>
-                                            </td>
-                                            <td>
-                                                <span
-                                                    class="badge bg-{{ $member->type === 'member' ? 'primary' : 'success' }}">
-                                                    {{ ucfirst($member->type) }}
-                                                </span>
-                                            </td>
-                                            <td>
-                                                @if ($member->phone)
-                                                    <a href="tel:{{ $member->phone }}" class="text-decoration-none">
-                                                        <i class="fas fa-phone me-1"></i>{{ $member->phone }}
-                                                    </a>
-                                                @else
-                                                    <span class="text-muted">-</span>
-                                                @endif
-                                            </td>
-                                            <td>
-                                                @if ($member->last_attendance)
-                                                    <span class="text-success">
-                                                        <i class="fas fa-calendar-check me-1"></i>
-                                                        {{ $member->last_attendance->format('d M Y') }}
-                                                    </span>
-                                                @else
-                                                    <span class="text-warning">
-                                                        <i class="fas fa-calendar-times me-1"></i>
-                                                        Belum pernah hadir
-                                                    </span>
-                                                @endif
-                                            </td>
+                                            <th>Nama</th>
+                                            <th>Status</th>
+                                            <th>Catatan</th>
+                                            <th width="150">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>John Doe</td>
+                                            <td><span class="badge bg-warning">Pindah Kota</span></td>
+                                            <td>Pindah ke Jakarta sejak 2 bulan lalu.</td>
                                             <td>
                                                 <div class="btn-group" role="group">
-                                                    <a href="{{ route('admin.members.show', $member) }}"
-                                                        class="btn btn-info btn-sm" title="Lihat Detail">
+                                                    <a href="#" class="btn btn-info btn-sm" title="Lihat Detail">
                                                         <i class="fas fa-eye"></i>
                                                     </a>
-                                                    <a href="{{ route('admin.members.edit', $member) }}"
-                                                        class="btn btn-warning btn-sm" title="Edit">
-                                                        <i class="fas fa-edit"></i>
-                                                    </a>
-                                                    <button class="btn btn-danger btn-sm" title="Hapus"
-                                                        onclick="confirmDelete('{{ $member->id }}', '{{ $member->name }}')">
-                                                        <i class="fas fa-trash"></i>
-                                                    </button>
                                                 </div>
-
-                                                <!-- Hidden form for deletion -->
-                                                <form id="delete-form-{{ $member->id }}"
-                                                    action="{{ route('admin.members.destroy', $member) }}" method="POST"
-                                                    style="display: none;">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                </form>
                                             </td>
                                         </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
+                                        <tr>
+                                            <td>Jane Smith</td>
+                                            <td><span class="badge bg-info">Studi</span></td>
+                                            <td>Melanjutkan studi di luar negeri.</td>
+                                            <td>
+                                                <div class="btn-group" role="group">
+                                                    <a href="#" class="btn btn-info btn-sm" title="Lihat Detail">
+                                                        <i class="fas fa-eye"></i>
+                                                    </a>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>Peter Jones</td>
+                                            <td><span class="badge bg-secondary">Tidak Aktif</span></td>
+                                            <td>Tidak ada kabar dalam 6 bulan terakhir.</td>
+                                            <td>
+                                                <div class="btn-group" role="group">
+                                                    <a href="#" class="btn btn-info btn-sm" title="Lihat Detail">
+                                                        <i class="fas fa-eye"></i>
+                                                    </a>
+                                                    <a href="#" class="btn btn-success btn-sm" title="Hubungi">
+                                                        <i class="fab fa-whatsapp"></i>
+                                                    </a>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
-
-                        <!-- Pagination -->
-                        <div class="d-flex justify-content-center mt-4">
-                            {{ $members->links() }}
-                        </div>
-                    @endif
+                    </div>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- Custom Delete Confirmation Modal -->
     <div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
@@ -235,6 +308,11 @@
         .modal-footer {
             border-top: 1px solid #dee2e6;
             background-color: #f8f9fa;
+        }
+
+        /* Ensure tabs are clickable */
+        .nav-tabs .nav-link {
+            cursor: pointer;
         }
 
         @media (max-width: 768px) {
