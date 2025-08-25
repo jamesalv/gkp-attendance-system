@@ -42,7 +42,7 @@ class Member extends Model
     public function generateQrCode()
     {
         $qrCodeService = new QrCodeService();
-        $qrCodeUrl = $qrCodeService->generateAndStore($this->id);
+        $qrCodeUrl = $qrCodeService->generateAndStore($this->id, $this->name);
 
         if ($qrCodeUrl) {
             $this->update(['qr_code_path' => $qrCodeUrl]);

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AttendanceRecord;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 
 class AttendanceRecordController extends Controller
 {
@@ -14,40 +15,51 @@ class AttendanceRecordController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
-        $memberId = $request->input('member_id');
-        $sermonId = $request->input('sermon_id');
+        $data = $request->validate([
+            'member_id' => ['required', 'uuid', 'exists:members,id'],
+            'sermon_id' => ['required', 'uuid', 'exists:sermons,id'],
+        ]);
 
-        if (!$memberId || !$sermonId) {
-            return response()->json(['status' => 'error', 'message' => 'Missing required data.'], 400);
-        }
+        try {
+            return DB::transaction(function () use ($data) {
+                // Idempotency gate in DB via unique index (member_id, sermon_id).
+                if (AttendanceRecord::hasAttended($data['member_id'], $data['sermon_id'])) {
+                    return response()->json([
+                        'status' => 'error',
+                        'message' => 'Member has already checked in.'
+                    ], 422);
+                }
 
-        if (AttendanceRecord::hasAttended($memberId, $sermonId)) {
+                $record = AttendanceRecord::create([
+                    'member_id' => $data['member_id'],
+                    'sermon_id' => $data['sermon_id'],
+                ]);
+
+                $record->member->update(['last_attendance' => now()]);
+
+                // Optional: close any open follow-ups for this member here.
+
+                $record->load('member');
+
+                return response()->json([
+                    'status' => 'success',
+                    'message' => 'Check-in successful!',
+                    'data' => [
+                        'attendance_record_id' => $record->id,
+                        'member_id' => $record->member_id,
+                        'member_name' => $record->member->name ?? 'N/A',
+                        'sermon_id' => $record->sermon_id,
+                        'checkin_time' => $record->checkin_time?->toIso8601String(),
+                        'checkin_time_human' => optional($record->checkin_time)->format('h:i:s A'),
+                    ]
+                ], 201);
+            });
+        } catch (\Illuminate\Database\QueryException $e) {
+            // Likely unique constraint violation from race condition
             return response()->json([
                 'status' => 'error',
                 'message' => 'Member has already checked in.'
             ], 422);
         }
-
-        // Create the record
-        $newRecord = AttendanceRecord::create([
-            'member_id' => $memberId,
-            'sermon_id' => $sermonId,
-        ]);
-
-        // Update the last_attendance field in the Member model
-        $newRecord->member->update(['last_attendance' => now()]);
-
-        // Load the member's name for the response
-        $newRecord->load('member');
-
-        // Return a JSON success response with the new data
-        return response()->json([
-            'status' => 'success',
-            'message' => 'Check-in successful!',
-            'data' => [
-                'member_name' => $newRecord->member->name ?? 'N/A',
-                'checkin_time' => $newRecord->checkin_time->format('h:i:s A')
-            ]
-        ]);
     }
 }
