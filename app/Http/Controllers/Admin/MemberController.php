@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Member;
 use Illuminate\Http\Request;
+use App\Models\FollowUpRecord;
 
 class MemberController extends Controller
 {
@@ -25,8 +26,24 @@ class MemberController extends Controller
      */
     public function index()
     {
-        $members = Member::paginate(20);
-        return view('admin.members.index', compact('members'));
+        $search = request('search');
+
+        $members = Member::when($search, function ($query, $search) {
+                return $query->where('name', 'like', "%{$search}%");
+            })
+            ->latest('created_at')
+            ->paginate(10);
+
+        // Add this query to get the follow-up records
+        $followUpRecords = FollowUpRecord::with('member')
+            ->where('status', false)
+            ->latest('created_at')
+            ->get();
+
+        return view('admin.members.index', [
+            'members' => $members,
+            'followUpRecords' => $followUpRecords, // <-- Pass the data to the view
+        ]);
     }
 
     /**

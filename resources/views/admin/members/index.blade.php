@@ -55,8 +55,8 @@
                                 role="tab" aria-controls="active-members" aria-selected="true">Daftar Jemaat</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" id="dummy-data-tab" data-toggle="pill" href="#dummy-data"
-                                role="tab" aria-controls="dummy-data" aria-selected="false">Data Lain (Dummy)</a>
+                            <a class="nav-link" id="dummy-data-tab" data-toggle="pill" href="#dummy-data" role="tab"
+                                aria-controls="dummy-data" aria-selected="false">Daftar Anjangsana</a>
                         </li>
                     </ul>
                 </div>
@@ -65,8 +65,8 @@
                     <div class="mb-4">
                         <form method="GET" class="form-inline">
                             <div class="input-group" style="width: 450px;">
-                                <input type="text" name="search" class="form-control"
-                                    placeholder="Cari nama anggota..." value="{{ request('search') }}">
+                                <input type="text" name="search" class="form-control" placeholder="Cari nama anggota..."
+                                    value="{{ request('search') }}">
                                 <div class="input-group-append">
                                     <button type="submit" class="btn btn-default">
                                         <i class="fas fa-search"></i>
@@ -120,8 +120,7 @@
                                                     </td>
                                                     <td>
                                                         @if ($member->phone)
-                                                            <a href="tel:{{ $member->phone }}"
-                                                                class="text-decoration-none">
+                                                            <a href="tel:{{ $member->phone }}" class="text-decoration-none">
                                                                 <i class="fas fa-phone me-1"></i>{{ $member->phone }}
                                                             </a>
                                                         @else
@@ -174,65 +173,66 @@
                             @endif
                         </div>
 
-                        {{-- Tab 2: Dummy Data Table --}}
+                        {{-- Tab 2: Follow-Up List --}}
                         <div class="tab-pane fade" id="dummy-data" role="tabpanel" aria-labelledby="dummy-data-tab">
-                            <div class="table-responsive">
-                                <table class="table table-bordered table-striped table-hover">
-                                    <thead class="table-dark">
-                                        <tr>
-                                            <th>Nama</th>
-                                            <th>Status</th>
-                                            <th>Catatan</th>
-                                            <th width="150">Aksi</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr>
-                                            <td>John Doe</td>
-                                            <td><span class="badge bg-warning">Pindah Kota</span></td>
-                                            <td>Pindah ke Jakarta sejak 2 bulan lalu.</td>
-                                            <td>
-                                                <div class="btn-group" role="group">
-                                                    <a href="#" class="btn btn-info btn-sm" title="Lihat Detail">
-                                                        <i class="fas fa-eye"></i>
-                                                    </a>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td>Jane Smith</td>
-                                            <td><span class="badge bg-info">Studi</span></td>
-                                            <td>Melanjutkan studi di luar negeri.</td>
-                                            <td>
-                                                <div class="btn-group" role="group">
-                                                    <a href="#" class="btn btn-info btn-sm" title="Lihat Detail">
-                                                        <i class="fas fa-eye"></i>
-                                                    </a>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td>Peter Jones</td>
-                                            <td><span class="badge bg-secondary">Tidak Aktif</span></td>
-                                            <td>Tidak ada kabar dalam 6 bulan terakhir.</td>
-                                            <td>
-                                                <div class="btn-group" role="group">
-                                                    <a href="#" class="btn btn-info btn-sm" title="Lihat Detail">
-                                                        <i class="fas fa-eye"></i>
-                                                    </a>
-                                                    <a href="#" class="btn btn-success btn-sm" title="Hubungi">
-                                                        <i class="fab fa-whatsapp"></i>
-                                                    </a>
-                                                </div>
-                                            </td>
-                                        </tr>
+                            @forelse ($followUpRecords as $record)
+                                @if ($loop->first)
+                                    <div class="table-responsive">
+                                        <table class="table table-bordered table-striped table-hover">
+                                            <thead class="table-dark">
+                                                <tr>
+                                                    <th>Nama</th>
+                                                    <th>Nomor Telepon</th>
+                                                    <th>Ditambahkan Sejak</th>
+                                                    <th>Catatan</th>
+                                                    <th width="150">Aksi</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                @endif
+                                <tr>
+                                    <td>
+                                        <strong>{{ $record->member->name ?? 'Nama tidak ditemukan' }}</strong>
+                                    </td>
+                                    <td>
+                                        @if ($record->member->phone)
+                                            <a href="tel:{{ $record->member->phone }}" class="text-decoration-none">
+                                                <i class="fas fa-phone me-1"></i>{{ $record->member->phone }}
+                                            </a>
+                                        @else
+                                            <span class="text-muted">-</span>
+                                        @endif
+                                    </td>
+                                    <td>{{ $record->created_at->diffForHumans() }}</td>
+                                    <td><small>{{ $record->notes }}</small></td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <a href="{{ route('admin.members.show', $record->member) }}"
+                                                class="btn btn-info btn-sm" title="Lihat Detail Jemaat">
+                                                <i class="fas fa-user"></i>
+                                            </a>
+                                            {{-- You can add a manual delete/close button here if needed --}}
+                                        </div>
+                                    </td>
+                                </tr>
+                                @if ($loop->last)
                                     </tbody>
-                                </table>
-                            </div>
+                                    </table>
                         </div>
+                        @endif
+                    @empty
+                        <div class="empty-state text-center py-5">
+                            <div class="mb-4">
+                                <i class="fas fa-check-circle fa-4x text-success"></i>
+                            </div>
+                            <h4 class="text-muted mb-3">Tidak Ada Jemaat yang Perlu Di-follow Up</h4>
+                            <p class="text-muted mb-4">Semua jemaat telah hadir dalam satu bulan terakhir. Kerja bagus!</p>
+                        </div>
+                        @endforelse
                     </div>
                 </div>
             </div>
+        </div>
         </div>
     </section>
 
