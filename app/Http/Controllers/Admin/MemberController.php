@@ -9,6 +9,7 @@ use App\Models\FollowUpRecord;
 use Carbon\Carbon;
 use App\Models\Sermon;
 use App\Models\AttendanceRecord;
+use PhpOption\None;
 
 class MemberController extends Controller
 {
@@ -85,7 +86,7 @@ class MemberController extends Controller
         Carbon::setLocale('id');
 
         // Last attendance
-        $lastAttendance = $member->last_attendance ?: 'Belum pernah hadir';
+        $lastAttendance = $member->last_attendance ?: null;
 
         // Last 10 sermons attendance rate
         $last10Sermons = Sermon::whereDate('date', '<=', now('Asia/Jakarta')->toDateString())
