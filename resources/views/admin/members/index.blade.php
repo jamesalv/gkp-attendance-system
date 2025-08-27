@@ -184,6 +184,7 @@
                                                     <th>Nama</th>
                                                     <th>Nomor Telepon</th>
                                                     <th>Ditambahkan Sejak</th>
+                                                    <th>Kehadiran Terakhir</th>
                                                     <th>Catatan</th>
                                                     <th width="150">Aksi</th>
                                                 </tr>
@@ -204,6 +205,18 @@
                                         @endif
                                     </td>
                                     <td>{{ $record->created_at->diffForHumans() }}</td>
+                                    <td>
+                                        @if ($record->member && $record->member->last_attendance)
+                                            <span class="text-danger">
+                                                <i class="fas fa-calendar-check me-1"></i>
+                                                {{ $record->member->last_attendance->format('d M Y') }}
+                                            </span>
+                                        @else
+                                            <span class="text-warning">
+                                                <i class="fas fa-calendar-times me-1"></i>
+                                                Belum pernah hadir
+                                            </span>
+                                        @endif
                                     <td><small>{{ $record->notes }}</small></td>
                                     <td>
                                         <div class="btn-group" role="group">
