@@ -49,8 +49,7 @@ class AttendanceRecordController extends Controller
                         'member_id' => $record->member_id,
                         'member_name' => $record->member->name ?? 'N/A',
                         'sermon_id' => $record->sermon_id,
-                        'checkin_time' => $record->checkin_time?->toIso8601String(),
-                        'checkin_time_human' => optional($record->checkin_time)->format('h:i:s A'),
+                        'checkin_time' => $record->checkin_time->format('H:i:s'),
                     ]
                 ], 201);
             });
