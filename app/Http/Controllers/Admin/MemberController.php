@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Member;
 use Illuminate\Http\Request;
 use App\Models\FollowUpRecord;
+use Carbon\Carbon;
+use App\Models\Sermon;
+use App\Models\AttendanceRecord;
 
 class MemberController extends Controller
 {
@@ -29,8 +32,8 @@ class MemberController extends Controller
         $search = request('search');
 
         $members = Member::when($search, function ($query, $search) {
-                return $query->where('name', 'like', "%{$search}%");
-            })
+            return $query->where('name', 'like', "%{$search}%");
+        })
             ->latest('created_at')
             ->paginate(10);
 
@@ -79,7 +82,43 @@ class MemberController extends Controller
      */
     public function show(Member $member)
     {
-        return view('admin.members.show', compact('member'));
+        Carbon::setLocale('id');
+
+        // Last attendance
+        $lastAttendance = $member->last_attendance ?: 'Belum pernah hadir';
+
+        // Last 10 sermons attendance rate
+        $last10Sermons = Sermon::whereDate('date', '<=', now('Asia/Jakarta')->toDateString())
+            ->orderBy('date', 'desc')
+            ->take(10)
+            ->get();
+
+        $last10Ids = $last10Sermons->pluck('id');
+        $attendedInLast10 = AttendanceRecord::where('member_id', $member->id)
+            ->whereIn('sermon_id', $last10Ids)
+            ->count();
+
+        $attendanceRateLast10 = $last10Sermons->count() > 0
+            ? round(($attendedInLast10 / $last10Sermons->count()) * 100)
+            : 0;
+
+        // 3) Tabel semua ibadah (hanya yang sudah terjadi), 10 per halaman
+        $sermons = Sermon::whereDate('date', '<=', now('Asia/Jakarta')->toDateString())
+            ->orderBy('date', 'desc')
+            ->paginate(10);
+
+        // Untuk menandai hadir/tidak di tabel, kirim set ID ibadah yang pernah dihadiri member
+        $attendedSermonIds = AttendanceRecord::where('member_id', $member->id)
+            ->pluck('sermon_id')
+            ->toArray();
+
+        return view('admin.members.show', [
+            'member' => $member,
+            'lastAttendance' => $lastAttendance,
+            'attendanceRateLast10' => $attendanceRateLast10,
+            'sermons' => $sermons,
+            'attendedSermonIds' => $attendedSermonIds,
+        ]);
     }
 
     /**
