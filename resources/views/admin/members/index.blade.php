@@ -4,12 +4,28 @@
 @section('content_header_title', 'Manajemen Jemaat')
 {{-- Define the header action --}}
 @section('header_action')
-    <div class="col-sm-6">
-        <a href="{{ route('admin.members.create') }}" class="btn btn-primary float-right">
+    <div class="col-sm-6 d-flex justify-content-end gap-2">
+        <form method="POST" action="{{ route('admin.followups.run') }}" class="me-2">
+            @csrf
+            {{-- optional toggle to notify --}}
+            <input type="hidden" name="notify" value="0">
+            <button type="submit" class="btn btn-info">
+                <i class="fas fa-heart"></i> Cek Anjangsana
+            </button>
+        </form>
+
+        {{-- Example: Run & Notify (optional second button) --}}
+        <form method="POST" action="{{ route('admin.followups.run') }}" class="me-2">
+            @csrf
+            <input type="hidden" name="notify" value="1">
+            <input type="text" name="to" value="whatsapp:+62xxxx">
+            <button type="submit" class="btn btn-warning">
+                <i class="fas fa-bell"></i> Cek & Kirim Ringkasan
+            </button>
+        </form>
+
+        <a href="{{ route('admin.members.create') }}" class="btn btn-primary">
             <i class="fas fa-plus"></i> Tambah Jemaat
-        </a>
-        <a href="{{ route('admin.members.create') }}" class="btn btn-info float-right me-2">
-            <i class="fas fa-heart"></i> Cek Anjangsana
         </a>
     </div>
 @endsection

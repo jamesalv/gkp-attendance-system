@@ -5,12 +5,15 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Admin\MemberController;
 use App\Http\Controllers\Admin\SermonController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Admin\FollowUpController;
 
 Route::get('/', function () {
     return view('welcome');
 });
 
 Route::prefix('admin')->name('admin.')->group(function () {
+    Route::post('followups/run', FollowUpController::class)
+        ->name('followups.run');
     Route::get('members/search', [MemberController::class, 'search'])
         ->name('members.search');
     Route::resource('members', MemberController::class);
