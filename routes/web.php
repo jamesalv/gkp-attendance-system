@@ -7,8 +7,9 @@ use App\Http\Controllers\Admin\SermonController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\FollowUpController;
 
+// For now redirect / to admin/members
 Route::get('/', function () {
-    return view('welcome');
+    return redirect()->route('admin.members.index');
 });
 
 Route::prefix('admin')->name('admin.')->group(function () {
