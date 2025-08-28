@@ -11,6 +11,8 @@ Route::get('/', function () {
 });
 
 Route::prefix('admin')->name('admin.')->group(function () {
+    Route::get('members/search', [MemberController::class, 'search'])
+        ->name('members.search');
     Route::resource('members', MemberController::class);
     Route::resource('sermons', SermonController::class);
 

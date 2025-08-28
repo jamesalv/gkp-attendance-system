@@ -177,4 +177,44 @@ class MemberController extends Controller
 
         return back()->with('error', 'Gagal menghapus QR Code.');
     }
+
+    /**
+     * AJAX: search members by name/phone (for manual attendance).
+     * Returns a small JSON payload suitable for the Blade search UI.
+     */
+    public function search(Request $request)
+    {
+        $q = trim($request->get('q', ''));
+        $sermonId = $request->get('sermon_id'); // optional: to hide already checked-in members
+
+        if (mb_strlen($q) < 2) {
+            return response()->json(['data' => []]);
+        }
+
+        $query = Member::query()
+            ->where(function ($qb) use ($q) {
+                $qb->where('name', 'like', "%{$q}%")
+                    ->orWhere('phone', 'like', "%{$q}%");
+            });
+
+        // Optional: exclude those who already checked-in for this sermon
+        if (!empty($sermonId)) {
+            $query->whereDoesntHave('attendanceRecords', function ($att) use ($sermonId) {
+                $att->where('sermon_id', $sermonId);
+            });
+        }
+
+        $members = $query
+            ->orderBy('name')
+            ->limit(15)
+            ->get(['id', 'name', 'phone']);
+
+        return response()->json([
+            'data' => $members->map(fn($m) => [
+                'id'    => $m->id,
+                'name'  => $m->name,
+                'phone' => $m->phone,
+            ]),
+        ]);
+    }
 }

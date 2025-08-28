@@ -8,6 +8,9 @@
         <a href="{{ route('admin.members.create') }}" class="btn btn-primary float-right">
             <i class="fas fa-plus"></i> Tambah Jemaat
         </a>
+        <a href="{{ route('admin.members.create') }}" class="btn btn-info float-right me-2">
+            <i class="fas fa-heart"></i> Cek Anjangsana
+        </a>
     </div>
 @endsection
 

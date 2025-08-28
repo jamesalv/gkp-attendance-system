@@ -20,19 +20,51 @@
                         <div class="card-body">
                             <div class="form-group">
                                 <label for="qr-input">Pindai Kode di Sini:</label>
-                                <input type="text" id="qr-input" class="form-control form-control-lg" placeholder="Menunggu pemindaian..." autofocus>
-                                <small class="form-text text-muted">Kursor harus berada di kotak ini. Pemindai akan mengetik ID dan menekan Enter.</small>
+                                <input type="text" id="qr-input" class="form-control form-control-lg"
+                                    placeholder="Menunggu pemindaian..." autofocus>
+                                <small class="form-text text-muted"></small>
                             </div>
                             <div id="scan-feedback" style="margin-top: 1rem; font-size: 1.2rem; font-weight: bold;"></div>
                         </div>
                     </div>
+
+                    {{-- NEW: Manual Attendance by Name --}}
+                    <div class="card card-success card-outline mt-3">
+                        <div class="card-header">
+                            <h3 class="card-title">Absensi Manual (Cari Nama)</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="form-group mb-2">
+                                <label for="member-search">Cari Jemaat:</label>
+                                <input type="text" id="member-search" class="form-control"
+                                    placeholder="Ketik minimal 2 huruf nama jemaat...">
+                                <small class="form-text text-muted">Klik salah satu hasil untuk memilih.</small>
+                            </div>
+
+                            <div id="member-results" class="list-group mb-3" style="max-height: 220px; overflow-y: auto;">
+                            </div>
+
+                            <div id="manual-selected" class="mb-3" style="display:none;">
+                                <div class="alert alert-info py-2 px-3 mb-2">
+                                    <strong>Terpilih:</strong> <span id="selected-member-name"></span>
+                                </div>
+                                <button class="btn btn-success" id="manual-checkin-btn">
+                                    <i class="fas fa-sign-in-alt"></i> Check-in Manual
+                                </button>
+                            </div>
+
+                            <div id="manual-feedback" class="mt-2" style="font-weight: 600;"></div>
+                        </div>
+                    </div>
                 </div>
+
 
                 {{-- Column 2: Attendance List --}}
                 <div class="col-md-6">
                     <div class="card card-info card-outline">
                         <div class="card-header">
-                            <h3 class="card-title">Log Kehadiran (<span id="attendance-count">{{ $sermon->attendanceRecords->count() }}</span>)</h3>
+                            <h3 class="card-title">Log Kehadiran (<span
+                                    id="attendance-count">{{ $sermon->attendanceRecords->count() }}</span>)</h3>
                         </div>
                         <div class="card-body table-responsive p-0" style="max-height: 400px; overflow-y: auto;">
                             <table class="table table-head-fixed table-hover" id="attendance-table">
@@ -112,49 +144,52 @@
             const sermonId = "{{ $sermon->id }}";
 
             fetch("{{ route('admin.attendance.store') }}", {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                },
-                body: JSON.stringify({ member_id: memberId, sermon_id: sermonId })
-            })
-            .then(response => {
-                if (!response.ok) {
-                    // Handle non-2xx responses by parsing them as JSON
-                    return response.json().then(errorData => Promise.reject(errorData));
-                }
-                return response.json();
-            })
-            .then(data => {
-                // This block only runs for successful (2xx) responses
-                addAttendeeToTable(data.data);
-                showWelcomeModal(`Selamat Beribadah, ${data.data.member_name}!`, 'success');
-            })
-            .catch(errorData => {
-                // This block catches fetch errors and non-2xx responses
-                console.error('Error:', errorData);
-                if (errorData && errorData.message) {
-                    // Check if the error is "Member has already checked in."
-                    if (errorData.message.includes('already checked in')) {
-                        // We need the member's name for the modal
-                        const memberName = errorData.data ? errorData.data.member_name : 'Jemaat';
-                        showWelcomeModal(`${memberName} sudah check-in sebelumnya.`, 'warning');
-                    } else {
-                        showFeedback(`❌ ${errorData.message}`, 'error');
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    body: JSON.stringify({
+                        member_id: memberId,
+                        sermon_id: sermonId
+                    })
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        // Handle non-2xx responses by parsing them as JSON
+                        return response.json().then(errorData => Promise.reject(errorData));
                     }
-                } else {
-                    showFeedback('❌ Terjadi kesalahan tak terduga.', 'error');
-                }
-            })
-            .finally(() => {
-                setTimeout(() => {
-                    isProcessing = false;
-                    feedbackEl.textContent = ''; // Clear the processing/error message
-                    qrInput.focus();
-                }, cooldownTime);
-            });
+                    return response.json();
+                })
+                .then(data => {
+                    // This block only runs for successful (2xx) responses
+                    addAttendeeToTable(data.data);
+                    showWelcomeModal(`Selamat Beribadah, ${data.data.member_name}!`, 'success');
+                })
+                .catch(errorData => {
+                    // This block catches fetch errors and non-2xx responses
+                    console.error('Error:', errorData);
+                    if (errorData && errorData.message) {
+                        // Check if the error is "Member has already checked in."
+                        if (errorData.message.includes('already checked in')) {
+                            // We need the member's name for the modal
+                            const memberName = errorData.data ? errorData.data.member_name : 'Jemaat';
+                            showWelcomeModal(`${memberName} sudah check-in sebelumnya.`, 'warning');
+                        } else {
+                            showFeedback(`❌ ${errorData.message}`, 'error');
+                        }
+                    } else {
+                        showFeedback('❌ Terjadi kesalahan tak terduga.', 'error');
+                    }
+                })
+                .finally(() => {
+                    setTimeout(() => {
+                        isProcessing = false;
+                        feedbackEl.textContent = ''; // Clear the processing/error message
+                        qrInput.focus();
+                    }, cooldownTime);
+                });
         }
 
         function showWelcomeModal(message, type = 'success') {
@@ -199,5 +234,124 @@
             `;
             attendanceCountEl.textContent = parseInt(attendanceCountEl.textContent) + 1;
         }
+
+        // ===== Manual Attendance (Search by Name) =====
+        const memberSearchInput = document.getElementById('member-search');
+        const memberResultsEl = document.getElementById('member-results');
+        const manualSelectedWrap = document.getElementById('manual-selected');
+        const selectedMemberNameEl = document.getElementById('selected-member-name');
+        const manualCheckinBtn = document.getElementById('manual-checkin-btn');
+        const manualFeedbackEl = document.getElementById('manual-feedback');
+
+        let selectedMember = null;
+        let manualIsSearching = false;
+        let searchAbortController = null;
+
+        function debounce(fn, delay = 250) {
+            let t;
+            return (...args) => {
+                clearTimeout(t);
+                t = setTimeout(() => fn.apply(this, args), delay);
+            };
+        }
+
+        function clearManualUI() {
+            memberResultsEl.innerHTML = '';
+            manualSelectedWrap.style.display = 'none';
+            selectedMember = null;
+            manualFeedbackEl.textContent = '';
+        }
+
+        function renderResults(members) {
+            memberResultsEl.innerHTML = '';
+            if (!members || members.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'list-group-item text-muted';
+                empty.textContent = 'Tidak ada hasil.';
+                memberResultsEl.appendChild(empty);
+                return;
+            }
+
+            members.forEach(m => {
+                const item = document.createElement('button');
+                item.type = 'button';
+                item.className = 'list-group-item list-group-item-action';
+                item.innerHTML =
+                    `<strong>${m.name}</strong>${m.phone ? ` <small class="text-muted">(${m.phone})</small>` : ''}`;
+                item.addEventListener('click', () => {
+                    selectedMember = m;
+                    selectedMemberNameEl.textContent = m.name + (m.phone ? ` (${m.phone})` : '');
+                    manualSelectedWrap.style.display = 'block';
+                    memberResultsEl.innerHTML = '';
+                    manualFeedbackEl.textContent = '';
+                });
+                memberResultsEl.appendChild(item);
+            });
+        }
+
+        const doSearch = debounce(async function() {
+            const q = memberSearchInput.value.trim();
+            if (q.length < 2) {
+                clearManualUI();
+                return;
+            }
+
+            try {
+                manualIsSearching = true;
+                manualFeedbackEl.style.color = 'orange';
+                manualFeedbackEl.textContent = 'Mencari...';
+
+                // cancel previous request if still running
+                if (searchAbortController) searchAbortController.abort();
+                searchAbortController = new AbortController();
+
+                const url = new URL("{{ route('admin.members.search') }}", window.location.origin);
+                url.searchParams.set('q', q);
+
+                const res = await fetch(url, {
+                    headers: {
+                        'Accept': 'application/json'
+                    },
+                    signal: searchAbortController.signal
+                });
+
+                if (!res.ok) {
+                    manualFeedbackEl.style.color = 'red';
+                    manualFeedbackEl.textContent = 'Gagal mencari. Coba lagi.';
+                    return;
+                }
+
+                const data = await res.json();
+                renderResults(data.data || []);
+                manualFeedbackEl.textContent = '';
+            } catch (err) {
+                if (err.name !== 'AbortError') {
+                    manualFeedbackEl.style.color = 'red';
+                    manualFeedbackEl.textContent = 'Terjadi kesalahan saat mencari.';
+                }
+            } finally {
+                manualIsSearching = false;
+            }
+        }, 300);
+
+        memberSearchInput.addEventListener('input', doSearch);
+
+        manualCheckinBtn.addEventListener('click', async function() {
+            if (!selectedMember || isProcessing) return;
+
+            // Reuse the same attendance submit flow used by QR
+            isProcessing = true;
+            feedbackEl.textContent = 'Memproses...';
+            feedbackEl.style.color = 'orange';
+
+            submitAttendance(String(selectedMember
+            .id)); // IMPORTANT: your backend expects `member_id` (string/number ok)
+
+            // Reset manual UI after attempt (let the existing submitAttendance handle success/error UI)
+            setTimeout(() => {
+                memberSearchInput.value = '';
+                clearManualUI();
+            }, 300);
+        });
     </script>
 @endsection
